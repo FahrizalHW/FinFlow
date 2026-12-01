@@ -56,7 +56,7 @@ class HomeScreen extends StatelessWidget {
                     // Small Avatar Circle (Clickable -> Akun)
                     GestureDetector(
                       onTap: () {
-                        state.setNavIndex(2); // Navigate to Akun
+                        state.setNavIndex(3); // Navigate to Akun
                       },
                       child: ProfileAvatar(
                         photoPath: state.currentUser?.profilePhoto,

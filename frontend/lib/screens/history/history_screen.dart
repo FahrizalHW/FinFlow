@@ -4,6 +4,7 @@ import '../../constants/app_styles.dart';
 import '../../state/app_state.dart';
 import '../../widgets/load_error_banner.dart';
 import '../../widgets/transaction_tile.dart';
+import '../chart/chart_screen.dart';
 import 'filter_bottom_sheet.dart';
 import 'transaction_detail_screen.dart';
 
@@ -119,6 +120,38 @@ class HistoryScreen extends StatelessWidget {
               ),
             ),
 
+            // Tombol menuju halaman Chart
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: OutlinedButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ChartScreen()),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(38),
+                  foregroundColor: AppColors.primary,
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: AppColors.primary),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppStyles.radiusSmall),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Lihat Chart',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                    Icon(Icons.arrow_forward_rounded, size: 16),
+                  ],
+                ),
+              ),
+            ),
+            
             // Tab Filter Bar & Filter Button sejajar di kanan (Matches Gambar L5.6)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
