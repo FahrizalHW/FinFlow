@@ -1,3 +1,4 @@
+import '../models/chart_result.dart';
 import '../models/history_result.dart';
 import '../models/summary_model.dart';
 import '../models/transaction_model.dart';
@@ -15,6 +16,20 @@ class TransactionService {
         .toList();
   }
 
+  /// Data halaman Chart. Semua pengelompokan dan hitungan dikerjakan backend.
+  /// [month] format "YYYY-MM" (kosong = bulan berjalan),
+  /// [type] 'pemasukan' / 'pengeluaran' (kosong = semua).
+  Future<ChartResult> fetchChart({String? month, String? type}) async {
+    final res = await _api.get(
+      '/statistik',
+      query: {
+        if (month != null) 'bulan': month,
+        if (type != null) 'jenis': type,
+      },
+    ) as Map<String, dynamic>;
+    return ChartResult.fromJson(res['data'] as Map<String, dynamic>);
+  }
+  
   Future<SummaryModel> fetchSummary() async {
     final res = await _api.get('/ringkasan') as Map<String, dynamic>;
     return SummaryModel.fromJson(res['data'] as Map<String, dynamic>);

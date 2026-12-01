@@ -1,21 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart' show ImageSource;
 import '../models/category_model.dart';
+import '../models/chart_result.dart';
 import '../models/history_result.dart';
 import '../models/summary_model.dart';
 import '../models/transaction_model.dart';
 import '../models/user_model.dart';
+import '../models/ai_message.dart';
+import '../services/ai_service.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/category_service.dart';
 import '../services/profile_photo_service.dart';
 import '../services/transaction_service.dart';
 
+// SEMENTARA: jawaban contoh selama endpoint AI di backend belum ada.
+// Hapus ini dan bagian "catch" di sendAiMessage saat backend siap.
+const _sampleAiAnswer =
+    'Total pengeluaranmu untuk kategori Makanan pada November 2026 adalah '
+    '**Rp 50.000** (**33,3%** dari total pengeluaran).';
+
 class AppState extends ChangeNotifier {
   AppState({ApiClient? apiClient}) : _api = apiClient ?? ApiClient() {
     _auth = AuthService(_api);
     _categoryService = CategoryService(_api);
     _transactionService = TransactionService(_api);
+    _aiService = AiService(_api);
     // Server menjawab 401 saat token kedaluwarsa/dicabut -> logout otomatis.
     _api.onUnauthorized = _handleUnauthorized;
   }
@@ -24,6 +34,7 @@ class AppState extends ChangeNotifier {
   late final AuthService _auth;
   late final CategoryService _categoryService;
   late final TransactionService _transactionService;
+  late final AiService _aiService;
   final ProfilePhotoService _photoService = ProfilePhotoService();
 
   // ---------------- Sesi ----------------
@@ -81,6 +92,12 @@ class AppState extends ChangeNotifier {
     _historyTransactions = [];
     _historyTotal = 0;
     _categories = [];
+    _aiMessages = [];
+    _aiSending = false;
+    _chartResult = null;
+    _chartError = null;
+    _chartTab = 'Semua';
+    _chartMonth = null;
     _activeNavIndex = 0;
     _historyTab = 'Semua';
     _resetFilterValues();
@@ -184,13 +201,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---------------- State tampilan ----------------
-  // Tab aktif (0: Beranda, 1: Riwayat, 2: Akun)
+    // Tab aktif (0: Beranda, 1: Riwayat, 2: Tanya AI, 3: Akun)
   int _activeNavIndex = 0;
   int get activeNavIndex => _activeNavIndex;
 
   void setNavIndex(int index) {
-    if (index >= 0 && index <= 2) {
+    if (index >= 0 && index <= 3) {
       _activeNavIndex = index;
       notifyListeners();
     }
@@ -337,6 +353,106 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  // ---------------- Chart ----------------
+  // Pilihan tampilan; datanya dikirim ke backend sebagai parameter.
+  String _chartTab = 'Semua'; // 'Semua', 'Pemasukan', 'Pengeluaran'
+  String? _chartMonth; // "YYYY-MM", null = bulan berjalan (ditentukan server)
+  ChartResult? _chartResult;
+  bool _chartLoading = false;
+  String? _chartError;
+  int _chartRequestId = 0; // mengabaikan respons lama jika pilihan berganti
+
+  String get chartTab => _chartTab;
+  String? get chartMonth => _chartMonth;
+  ChartResult? get chartResult => _chartResult;
+  bool get isChartLoading => _chartLoading;
+  String? get chartError => _chartError;
+
+  /// Dipanggil saat halaman Chart dibuka: kembali ke Semua + bulan berjalan.
+  Future<void> openChart() {
+    _chartTab = 'Semua';
+    _chartMonth = null;
+    return loadChart();
+  }
+
+  Future<void> setChartTab(String tab) {
+    _chartTab = tab;
+    return loadChart();
+  }
+
+  Future<void> setChartMonth(String month) {
+    _chartMonth = month;
+    return loadChart();
+  }
+
+  Future<void> loadChart() async {
+    final requestId = ++_chartRequestId;
+    _chartLoading = true;
+    _chartError = null;
+    notifyListeners();
+    try {
+      final result = await _transactionService.fetchChart(
+        month: _chartMonth,
+        type: _chartTypeParam(),
+      );
+      if (requestId != _chartRequestId) return;
+      _chartResult = result;
+    } on ApiException catch (e) {
+      if (requestId != _chartRequestId) return;
+      _chartError = e.message;
+    } catch (_) {
+      if (requestId != _chartRequestId) return;
+      _chartError = 'Data chart dari server tidak dapat dibaca.';
+    }
+    _chartLoading = false;
+    notifyListeners();
+  }
+
+  String? _chartTypeParam() {
+    switch (_chartTab) {
+      case 'Pemasukan':
+        return 'pemasukan';
+      case 'Pengeluaran':
+        return 'pengeluaran';
+      default:
+        return null;
+    }
+  }
+
+  // ---------------- Tanya AI ----------------
+  List<AiMessage> _aiMessages = [];
+  bool _aiSending = false;
+
+  List<AiMessage> get aiMessages => List.unmodifiable(_aiMessages);
+
+  /// true selama menunggu jawaban dari server.
+  bool get isAiSending => _aiSending;
+
+  /// Menampilkan pertanyaan user, meminta jawaban ke backend, lalu
+  /// menampilkan jawabannya. Isi jawaban dibuat backend.
+  Future<void> sendAiMessage(String question) async {
+    final text = question.trim();
+    if (text.isEmpty || _aiSending) return;
+
+    _aiMessages = [..._aiMessages, AiMessage(text: text, fromUser: true)];
+    _aiSending = true;
+    notifyListeners();
+
+    String answer;
+    try {
+      answer = await _aiService.ask(text);
+    } catch (_) {
+      // SEMENTARA: pakai jawaban contoh saat backend belum siap.
+      // Nanti ganti dengan pesan error, mis.:
+      // answer = 'Maaf, pertanyaanmu belum bisa dijawab. Coba lagi.';
+      answer = _sampleAiAnswer;
+    }
+
+    _aiMessages = [..._aiMessages, AiMessage(text: answer, fromUser: false)];
+    _aiSending = false;
+    notifyListeners();
+  }
+  
   // ---------------- Transaksi ----------------
   /// null = sukses, selain itu isinya pesan error dari server.
   Future<String?> addTransaction({
