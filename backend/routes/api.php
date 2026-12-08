@@ -28,6 +28,9 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::put('/profil', [ProfilController::class, 'update']);
 
+    Route::post('/profil/foto-profil', [ProfilController::class, 'uploadFoto']);
+    Route::delete('/profil/foto-profil', [ProfilController::class, 'hapusFoto']);
+
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
 

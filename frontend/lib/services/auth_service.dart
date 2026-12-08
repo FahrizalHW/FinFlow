@@ -50,6 +50,18 @@ class AuthService {
     return UserModel.fromJson(data['user'] as Map<String, dynamic>);
   }
 
+  Future<String> uploadProfilePhoto(String filePath) async {
+    final res = await _api.uploadFile(
+      '/profil/foto-profil',
+      fieldName: 'foto_profil',
+      filePath: filePath,
+    ) as Map<String, dynamic>;
+
+    final data = res['data'] as Map<String, dynamic>;
+
+    return data['foto_profil'] as String;
+  }
+  
   Future<void> logout() async {
     try {
       await _api.post('/logout');

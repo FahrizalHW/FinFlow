@@ -177,20 +177,32 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// null = sukses atau dibatalkan, selain itu pesan error.
-  Future<String?> pickProfilePhoto(ImageSource source) async {
-    final user = _currentUser;
-    if (user == null) return null;
-    try {
-      final path = await _photoService.pickAndSave(user.id, source);
-      if (path == null) return null;
-      _currentUser = user.copyWith(profilePhoto: path);
-      notifyListeners();
-    } catch (_) {
-      return 'Gagal mengambil foto';
-    }
-    return null;
+/// null = sukses atau dibatalkan, selain itu pesan error.
+ Future<String?> pickProfilePhoto(ImageSource source) async {
+  final user = _currentUser;
+  if (user == null) return null;
+
+  try {
+    // 1. Memilih foto dari galeri atau kamera.
+    final path = await _photoService.pickAndSave(user.id, source);
+
+    if (path == null) return null;
+
+    // 2. Mengirim foto ke Laravel.
+    await _auth.uploadProfilePhoto(path);
+
+    // 3. Memperbarui foto yang ditampilkan di aplikasi.
+    _currentUser = user.copyWith(profilePhoto: path);
+
+    notifyListeners();
+  } on ApiException catch (e) {
+    return e.message;
+  } catch (_) {
+    return 'Gagal mengunggah foto profil';
   }
+
+  return null;
+}
 
   Future<void> removeProfilePhoto() async {
     final user = _currentUser;
