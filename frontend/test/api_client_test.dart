@@ -1,21 +1,10 @@
 import 'dart:convert';
 
 import 'package:finflow_app/services/api_client.dart';
-import 'package:finflow_app/services/token_storage.dart';
+import 'helpers/fakes.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-
-/// Penyimpanan token palsu di memori, supaya tes tidak menyentuh Keystore.
-class FakeTokenStorage extends TokenStorage {
-  String? value;
-  @override
-  Future<String?> read() async => value;
-  @override
-  Future<void> write(String token) async => value = token;
-  @override
-  Future<void> clear() async => value = null;
-}
 
 http.Response _json(Object body, int status) => http.Response(
       jsonEncode(body),

@@ -52,9 +52,9 @@ class ApiClient {
       _send('GET', path, query: query);
 
     Future<dynamic> post(
-    String path, {
-    Map<String, dynamic>? body,
-    Duration? timeout,
+      String path, {
+      Map<String, dynamic>? body,
+      Duration? timeout,
   }) => _send('POST', path, body: body, timeout: timeout);
 
   Future<dynamic> put(String path, {Map<String, dynamic>? body}) =>
@@ -78,11 +78,11 @@ class ApiClient {
       request.headers['Authorization'] = 'Bearer $_token';
     }
 
-    request.files.add(
-      await http.MultipartFile.fromPath(fieldName, filePath),
-    );
-
     try {
+      request.files.add(
+        await http.MultipartFile.fromPath(fieldName, filePath),
+      );
+
       final streamedResponse = await _client
           .send(request)
           .timeout(ApiConfig.timeout);
