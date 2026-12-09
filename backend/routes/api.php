@@ -23,15 +23,19 @@ Route::get('/health', function () {
 });
 
 // Route yang tidak memerlukan login
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register'])
+    ->middleware('throttle:5,1');
+
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:5,1');
+
 
 // Semua route di bawah ini memerlukan token Sanctum
 Route::middleware('auth:sanctum')->group(function () {
     Route::put('/profil', [ProfilController::class, 'update']);
 
-    Route::post('/profil/foto-profil', [ProfilController::class, 'uploadFoto']);
-    Route::delete('/profil/foto-profil', [ProfilController::class, 'hapusFoto']);
+    Route::post('/profil/foto', [ProfilController::class, 'uploadFoto']);
+    Route::delete('/profil/foto', [ProfilController::class, 'hapusFoto']);
 
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
