@@ -59,7 +59,7 @@ class HomeScreen extends StatelessWidget {
                         state.setNavIndex(3); // Navigate to Akun
                       },
                       child: ProfileAvatar(
-                        photoPath: state.currentUser?.profilePhoto,
+                        photoUrl: state.currentUser?.profilePhoto,
                         size: 40,
                         iconSize: 22,
                         outlined: true,

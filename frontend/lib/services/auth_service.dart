@@ -50,16 +50,20 @@ class AuthService {
     return UserModel.fromJson(data['user'] as Map<String, dynamic>);
   }
 
-  Future<String> uploadProfilePhoto(String filePath) async {
-    final res = await _api.uploadFile(
+    /// Mengunggah foto, lalu mengambil data user terbaru dari server
+  /// (berisi foto_profil_url) supaya alamat gambar berasal dari server.
+  Future<UserModel> uploadProfilePhoto(String filePath) async {
+    await _api.uploadFile(
       '/profil/foto-profil',
       fieldName: 'foto_profil',
       filePath: filePath,
-    ) as Map<String, dynamic>;
+    );
+    return me();
+  }
 
-    final data = res['data'] as Map<String, dynamic>;
-
-    return data['foto_profil'] as String;
+  Future<UserModel> removeProfilePhoto() async {
+    await _api.delete('/profil/foto-profil');
+    return me();
   }
   
   Future<void> logout() async {

@@ -48,7 +48,7 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
           defaultTargetPlatform == TargetPlatform.iOS);
 
   Future<void> _choosePhoto() async {
-    // Foto disimpan sebagai file lokal, jadi tidak didukung di Flutter Web.
+    // Unggah memakai path file, tidak didukung di Flutter Web.
     if (kIsWeb) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -92,7 +92,7 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
 
     String? error;
     if (action == 'remove') {
-      await state.removeProfilePhoto();
+      error = await state.removeProfilePhoto();
     } else if (action is ImageSource) {
       error = await state.pickProfilePhoto(action);
     }
@@ -165,7 +165,7 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                     child: Stack(
                       children: [
                         ProfileAvatar(
-                          photoPath: AppStateScope.of(context).currentUser?.profilePhoto,
+                          photoUrl: AppStateScope.of(context).currentUser?.profilePhoto,
                           size: 96,
                           iconSize: 60,
                         ),

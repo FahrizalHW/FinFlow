@@ -9,7 +9,7 @@ class UserModel {
     return UserModel(
       id: json['id_user'] as int,
       username: json['username'] as String,
-      profilePhoto: json['foto_profil'] as String?,
+      profilePhoto: json['foto_profil_url'] as String?,
     );
   }
 

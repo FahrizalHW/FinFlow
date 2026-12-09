@@ -60,7 +60,7 @@ class AccountScreen extends StatelessWidget {
             children: [
               // Avatar (foto profil lokal jika ada)
               ProfileAvatar(
-                photoPath: user?.profilePhoto,
+                photoUrl: user?.profilePhoto,
                 size: 100,
                 iconSize: 64,
               ),
