@@ -78,11 +78,11 @@ class ApiClient {
       request.headers['Authorization'] = 'Bearer $_token';
     }
 
-    request.files.add(
-      await http.MultipartFile.fromPath(fieldName, filePath),
-    );
-
     try {
+      request.files.add(
+        await http.MultipartFile.fromPath(fieldName, filePath),
+      );
+
       final streamedResponse = await _client
           .send(request)
           .timeout(ApiConfig.timeout);
