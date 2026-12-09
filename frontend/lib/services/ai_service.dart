@@ -8,7 +8,7 @@ class AiService {
   /// Mengirim pertanyaan ke backend dan mengembalikan jawabannya.
   /// Jawaban dibuat sepenuhnya oleh backend; teks tebal ditandai **seperti ini**.
   Future<String> ask(String question) async {
-        final res = await _api.post(
+      final res = await _api.post(
       '/ai/tanya',
       body: {'pertanyaan': question},
       timeout: ApiConfig.aiTimeout,
