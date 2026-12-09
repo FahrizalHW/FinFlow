@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\TransaksiController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RingkasanController;
+use App\Http\Controllers\Api\StatistikController;
 
 Route::get('/health', function () {
     return response()->json([
@@ -39,4 +40,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
     Route::get('/ringkasan', [RingkasanController::class, 'index']);
+
+    Route::get('/statistik', [StatistikController::class, 'index']);
 });
