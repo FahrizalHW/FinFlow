@@ -23,8 +23,8 @@ class TransactionService {
     final res = await _api.get(
       '/statistik',
       query: {
-        if (month != null) 'bulan': month,
-        if (type != null) 'jenis': type,
+        'bulan': ?month,
+        'jenis': ?type,
       },
     ) as Map<String, dynamic>;
     return ChartResult.fromJson(res['data'] as Map<String, dynamic>);
