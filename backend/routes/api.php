@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RingkasanController;
 use App\Http\Controllers\Api\StatistikController;
+use App\Http\Controllers\Api\AiController;
 
 Route::get('/health', function () {
     return response()->json([
@@ -42,4 +43,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/ringkasan', [RingkasanController::class, 'index']);
 
     Route::get('/statistik', [StatistikController::class, 'index']);
+
+    Route::post('/ai/tanya', [AiController::class, 'tanya'])
+        ->middleware('throttle:10,1');
 });
