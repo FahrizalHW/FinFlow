@@ -10,21 +10,96 @@ use Illuminate\Validation\Rule;
 
 class TransaksiController extends Controller
 {
+    
     public function index(Request $request): JsonResponse
     {
-        $transaksi = $request->user()
+        $validated = $request->validate([
+            'jenis' => [
+                'nullable',
+                'in:pemasukan,pengeluaran',
+            ],
+            'id_kategori' => [
+                'nullable',
+                'integer',
+            ],
+            'dari' => [
+                'nullable',
+                'date_format:Y-m-d',
+            ],
+            'sampai' => [
+                'nullable',
+            'date_format:Y-m-d',
+            ],
+        ]);
+
+    // Pastikan tanggal awal tidak melewati tanggal akhir.
+        if (
+            !empty($validated['dari']) &&
+            !empty($validated['sampai']) &&
+            $validated['dari'] > $validated['sampai']
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tanggal dari tidak boleh melebihi tanggal sampai.',
+            ], 422);
+        }
+
+    // Query hanya mengambil transaksi milik user login.
+        $query = $request->user()
             ->transaksi()
-            ->with('kategori')
+            ->with('kategori');
+
+    // Filter jenis transaksi.
+        if (!empty($validated['jenis'])) {
+            $query->where(
+                'jenis_transaksi',
+                $validated['jenis']
+            );
+        }
+
+    // Filter kategori.
+        if (!empty($validated['id_kategori'])) {
+            $query->where(
+                'id_kategori',
+                $validated['id_kategori']
+            );
+        }
+
+    // Filter tanggal mulai.
+        if (!empty($validated['dari'])) {
+            $query->whereDate(
+                'tanggal_transaksi',
+                '>=',
+                $validated['dari']
+            );
+        }
+
+    // Filter tanggal akhir.
+    if (!empty($validated['sampai'])) {
+        $query->whereDate(
+            'tanggal_transaksi',
+            '<=',
+            $validated['sampai']
+        );
+    }
+
+    // Hitung jumlah transaksi setelah filter.
+        $totalTampil = (clone $query)->count();
+
+    // Ambil transaksi sesuai filter.
+        $transaksi = $query
             ->orderByDesc('tanggal_transaksi')
             ->orderByDesc('id_transaksi')
             ->get();
 
         return response()->json([
             'success' => true,
-            'message' => 'Daftar transaksi berhasil diambil.',
-            'data' => $transaksi,
-        ]);
-    }
+                'message' => 'Daftar transaksi berhasil diambil.',
+                'data' => $transaksi,
+                'total_tampil' => $totalTampil,
+            ]);
+        }
+
 
     public function store(Request $request): JsonResponse
     {

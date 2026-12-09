@@ -42,48 +42,87 @@ class ProfilController extends Controller
             ],
         ]);
     }
+    
     public function uploadFoto(Request $request): JsonResponse
 {
-    $request->validate([
-        'foto_profil' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+    $validated = $request->validate([
+        'foto' => [
+            'required',
+            'image',
+            'mimes:jpg,jpeg,png,webp',
+            'max:2048',
+        ],
     ]);
 
     $user = $request->user();
 
-    // Hapus foto lama jika tersedia
-    if ($user->foto_profil) {
-        Storage::disk('public')->delete($user->foto_profil);
+    // Simpan foto baru terlebih dahulu.
+    $path = $request->file('foto')->store('profil', 'public');
+
+    if (!$path) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Foto profil gagal disimpan.',
+            'data' => null,
+        ], 500);
     }
 
-    // Simpan foto baru
-    $path = $request->file('foto_profil')->store('foto-profil', 'public');
+    // Catat lokasi foto lama.
+    $fotoLama = $user->foto_profil;
 
-    // Simpan lokasi foto ke database
+    // Simpan lokasi foto baru ke database.
     $user->foto_profil = $path;
     $user->save();
 
+    // Hapus foto lama setelah foto baru berhasil disimpan.
+    if ($fotoLama) {
+        Storage::disk('public')->delete($fotoLama);
+    }
+
+    $user = $user->fresh();
+
     return response()->json([
         'success' => true,
-        'message' => 'Foto profil berhasil diunggah.',
+        'message' => 'Foto profil berhasil diperbarui.',
         'data' => [
-            'foto_profil' => $path,
+            'user' => [
+                'id_user' => $user->id_user,
+                'username' => $user->username,
+                'foto_profil_url' => $user->foto_profil_url,
+            ],
         ],
     ]);
 }
+
+ 
     public function hapusFoto(Request $request): JsonResponse
 {
     $user = $request->user();
 
-    if ($user->foto_profil) {
-        Storage::disk('public')->delete($user->foto_profil);
+    $fotoLama = $user->foto_profil;
 
-        $user->foto_profil = null;
-        $user->save();
+    // Kosongkan foto profil di database.
+    $user->foto_profil = null;
+    $user->save();
+
+    // Hapus file lama dari storage.
+    if ($fotoLama) {
+        Storage::disk('public')->delete($fotoLama);
     }
+
+    $user = $user->fresh();
 
     return response()->json([
         'success' => true,
         'message' => 'Foto profil berhasil dihapus.',
+        'data' => [
+            'user' => [
+                'id_user' => $user->id_user,
+                'username' => $user->username,
+                'foto_profil_url' => $user->foto_profil_url,
+            ],
+        ],
     ]);
 }
+
 }

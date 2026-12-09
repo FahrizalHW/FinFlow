@@ -93,7 +93,7 @@ class StatistikController extends Controller
                 'nama_kategori' => $item->nama_kategori,
                 'jenis' => $item->jenis_transaksi,
                 'total' => (float) $item->total,
-                'persen' => round($persen, 2),
+                'persen' => round($persen, 1),
             ];
         });
 
@@ -113,17 +113,6 @@ class StatistikController extends Controller
             ->pluck('bulan')
             ->values();
 
-        // Pastikan bulan sekarang tetap tersedia.
-        $bulanSekarang = now()->format('Y-m');
-
-        if (!$daftarBulan->contains($bulanSekarang)) {
-            $daftarBulan->prepend($bulanSekarang);
-        }
-
-        // Pastikan bulan yang sedang dipilih juga tersedia.
-        if (!$daftarBulan->contains($bulan)) {
-            $daftarBulan->push($bulan);
-        }
 
         return response()->json([
             'success' => true,
