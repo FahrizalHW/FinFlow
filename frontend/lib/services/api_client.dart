@@ -51,8 +51,11 @@ class ApiClient {
   Future<dynamic> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
 
-  Future<dynamic> post(String path, {Map<String, dynamic>? body}) =>
-      _send('POST', path, body: body);
+    Future<dynamic> post(
+    String path, {
+    Map<String, dynamic>? body,
+    Duration? timeout,
+  }) => _send('POST', path, body: body, timeout: timeout);
 
   Future<dynamic> put(String path, {Map<String, dynamic>? body}) =>
       _send('PUT', path, body: body);
@@ -116,7 +119,7 @@ class ApiClient {
     String method,
     String path, {
     Map<String, String>? query,
-    Map<String, dynamic>? body,
+    Map<String, dynamic>? body, Duration? timeout,
   }) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}$path').replace(
       queryParameters: (query == null || query.isEmpty) ? null : query,
@@ -137,7 +140,7 @@ class ApiClient {
         'DELETE' => _client.delete(uri, headers: headers),
         _ => _client.get(uri, headers: headers),
       };
-      response = await request.timeout(ApiConfig.timeout);
+      response = await request.timeout(timeout ?? ApiConfig.timeout);
     } on TimeoutException {
       throw const ApiException('Server tidak merespons. Coba lagi nanti.');
     } catch (_) {

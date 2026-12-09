@@ -228,10 +228,12 @@ class _MessageBubble extends StatelessWidget {
             child: _AiBubble(
               child: Text.rich(
                 TextSpan(
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
-                    color: AppColors.textPrimary,
+                    color: message.isError
+                        ? AppColors.error
+                        : AppColors.textPrimary,
                   ),
                   children: _spans(),
                 ),

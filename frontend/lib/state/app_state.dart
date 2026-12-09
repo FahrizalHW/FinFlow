@@ -14,12 +14,6 @@ import '../services/category_service.dart';
 import '../services/profile_photo_service.dart';
 import '../services/transaction_service.dart';
 
-// SEMENTARA: jawaban contoh selama endpoint AI di backend belum ada.
-// Hapus ini dan bagian "catch" di sendAiMessage saat backend siap.
-const _sampleAiAnswer =
-    'Total pengeluaranmu untuk kategori Makanan pada November 2026 adalah '
-    '**Rp 50.000** (**33,3%** dari total pengeluaran).';
-
 class AppState extends ChangeNotifier {
   AppState({ApiClient? apiClient}) : _api = apiClient ?? ApiClient() {
     _auth = AuthService(_api);
@@ -451,16 +445,21 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     String answer;
+    var isError = false;
     try {
       answer = await _aiService.ask(text);
+    } on ApiException catch (e) {
+      answer = e.message;
+      isError = true;
     } catch (_) {
-      // SEMENTARA: pakai jawaban contoh saat backend belum siap.
-      // Nanti ganti dengan pesan error, mis.:
-      // answer = 'Maaf, pertanyaanmu belum bisa dijawab. Coba lagi.';
-      answer = _sampleAiAnswer;
+      answer = 'Jawaban dari server tidak dapat dibaca.';
+      isError = true;
     }
 
-    _aiMessages = [..._aiMessages, AiMessage(text: answer, fromUser: false)];
+    _aiMessages = [
+      ..._aiMessages,
+      AiMessage(text: answer, fromUser: false, isError: isError),
+    ];
     _aiSending = false;
     notifyListeners();
   }
