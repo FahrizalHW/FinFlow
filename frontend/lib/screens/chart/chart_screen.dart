@@ -31,10 +31,7 @@ class _ChartScreenState extends State<ChartScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
-    // SEMENTARA: pakai data contoh selama server belum menjawab.
-    // Hapus "?? _preview(state.chartTab)" saat backend sudah siap.
-    final result =
-    state.chartResult ?? _preview(state.chartTab, state.chartMonth);
+    final result = state.chartResult;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -155,7 +152,9 @@ class _ChartScreenState extends State<ChartScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          if (categories.isEmpty)
+          if (result == null)
+            const SizedBox.shrink() // belum ada data: lihat bar loading / banner error
+          else if (categories.isEmpty)
             const _EmptyNote('Belum ada transaksi pada bulan ini.')
           else
             for (final c in categories) ...[
@@ -690,126 +689,3 @@ class _EmptyNote extends StatelessWidget {
     );
   }
 }
-
-// ---------------- DATA CONTOH SEMENTARA (hapus saat backend siap) ----------------
-
-ChartResult _preview(String tab, String? month) {
-  final oct = month == '2026-10';
-  if (tab == 'Pemasukan') return oct ? _octIncome : _novIncome;
-  if (tab == 'Pengeluaran') return oct ? _octExpense : _novExpense;
-  return oct ? _octAll : _novAll;
-}
-
-const _previewMonths = ['2026-11', '2026-10'];
-
-// ===== November 2026 =====
-
-const _novAll = ChartResult(
-  month: '2026-11',
-  availableMonths: _previewMonths,
-  total: 2150000,
-  transactionCount: 3,
-  totalIncome: 2000000,
-  totalExpense: 150000,
-  categories: [
-    ChartCategory(
-      id: 1, name: 'Gaji', type: 'pemasukan', total: 2000000, percent: 93,
-    ),
-    ChartCategory(
-      id: 3, name: 'Transportasi', type: 'pengeluaran', total: 100000, percent: 4.7,
-    ),
-    ChartCategory(
-      id: 2, name: 'Makanan', type: 'pengeluaran', total: 50000, percent: 2.3,
-    ),
-  ],
-);
-
-const _novIncome = ChartResult(
-  month: '2026-11',
-  availableMonths: _previewMonths,
-  total: 2000000,
-  transactionCount: 1,
-  totalIncome: 2000000,
-  totalExpense: 150000,
-  categories: [
-    ChartCategory(
-      id: 1, name: 'Gaji', type: 'pemasukan', total: 2000000, percent: 100,
-    ),
-  ],
-);
-
-const _novExpense = ChartResult(
-  month: '2026-11',
-  availableMonths: _previewMonths,
-  total: 150000,
-  transactionCount: 2,
-  totalIncome: 2000000,
-  totalExpense: 150000,
-  categories: [
-    ChartCategory(
-      id: 3, name: 'Transportasi', type: 'pengeluaran', total: 100000, percent: 66.7,
-    ),
-    ChartCategory(
-      id: 2, name: 'Makanan', type: 'pengeluaran', total: 50000, percent: 33.3,
-    ),
-  ],
-);
-
-// ===== Oktober 2026 =====
-
-const _octAll = ChartResult(
-  month: '2026-10',
-  availableMonths: _previewMonths,
-  total: 3900000,
-  transactionCount: 7,
-  totalIncome: 3000000,
-  totalExpense: 900000,
-  categories: [
-    ChartCategory(
-      id: 1, name: 'Gaji', type: 'pemasukan', total: 3000000, percent: 76.9,
-    ),
-    ChartCategory(
-      id: 4, name: 'Belanja', type: 'pengeluaran', total: 450000, percent: 11.5,
-    ),
-    ChartCategory(
-      id: 2, name: 'Makanan', type: 'pengeluaran', total: 300000, percent: 7.7,
-    ),
-    ChartCategory(
-      id: 3, name: 'Transportasi', type: 'pengeluaran', total: 150000, percent: 3.8,
-    ),
-  ],
-);
-
-const _octIncome = ChartResult(
-  month: '2026-10',
-  availableMonths: _previewMonths,
-  total: 3000000,
-  transactionCount: 1,
-  totalIncome: 3000000,
-  totalExpense: 900000,
-  categories: [
-    ChartCategory(
-      id: 1, name: 'Gaji', type: 'pemasukan', total: 3000000, percent: 100,
-    ),
-  ],
-);
-
-const _octExpense = ChartResult(
-  month: '2026-10',
-  availableMonths: _previewMonths,
-  total: 900000,
-  transactionCount: 6,
-  totalIncome: 3000000,
-  totalExpense: 900000,
-  categories: [
-    ChartCategory(
-      id: 4, name: 'Belanja', type: 'pengeluaran', total: 450000, percent: 50,
-    ),
-    ChartCategory(
-      id: 2, name: 'Makanan', type: 'pengeluaran', total: 300000, percent: 33.3,
-    ),
-    ChartCategory(
-      id: 3, name: 'Transportasi', type: 'pengeluaran', total: 150000, percent: 16.7,
-    ),
-  ],
-);
