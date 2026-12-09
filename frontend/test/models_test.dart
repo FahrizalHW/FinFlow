@@ -58,4 +58,20 @@ void main() {
     expect(c.username, 'baru');
     expect(c.profilePhoto, '/a.jpg');
   });
+
+    test('UserModel.fromJson membaca foto dari foto_profil_url', () {
+    final u = UserModel.fromJson({
+      'id_user': 1,
+      'username': 'reyan',
+      'foto_profil': 'foto-profil/a.jpg',
+      'foto_profil_url': 'http://10.0.2.2:8000/storage/foto-profil/a.jpg',
+    });
+    expect(u.profilePhoto, 'http://10.0.2.2:8000/storage/foto-profil/a.jpg');
+  });
+
+  test('UserModel.fromJson: tanpa foto, profilePhoto null', () {
+    final u = UserModel.fromJson(
+        {'id_user': 1, 'username': 'reyan', 'foto_profil_url': null});
+    expect(u.profilePhoto, isNull);
+  });
 }

@@ -43,7 +43,6 @@ class AppState extends ChangeNotifier {
     } on ApiException catch (e) {
       return e.message;
     }
-    await _loadLocalPhoto();
     _activeNavIndex = 0;
     _historyTab = 'Semua';
     _resetFilterValues();
@@ -136,7 +135,6 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       return false;
     }
-    await _loadLocalPhoto();
     _activeNavIndex = 0;
     _historyTab = 'Semua';
     _resetFilterValues();
@@ -151,7 +149,7 @@ class AppState extends ChangeNotifier {
         (username != null && username.trim().isNotEmpty) ? username.trim() : _currentUser!.username;
     try {
       final user = await _auth.updateProfile(username: newName, password: password);
-      _currentUser = user.copyWith(profilePhoto: _currentUser!.profilePhoto);
+      _currentUser = user;
       notifyListeners();
     } on ApiException catch (e) {
       return e.message;
@@ -159,52 +157,35 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  // ---------------- Foto profil (lokal) ----------------
-  /// Dipanggil setelah user diketahui (login / pulihkan sesi) untuk
-  /// memasang foto profil lokal ke currentUser.
-  Future<void> _loadLocalPhoto() async {
-    final user = _currentUser;
-    if (user == null) return;
-    final path = await _photoService.load(user.id);
-    if (path != null) {
-      _currentUser = user.copyWith(profilePhoto: path);
+    // ---------------- Foto profil (disimpan di server) ----------------
+  /// null = sukses atau dibatalkan, selain itu pesan error.
+  Future<String?> pickProfilePhoto(ImageSource source) async {
+    if (_currentUser == null) return null;
+    try {
+      final path = await _photoService.pick(source);
+      if (path == null) return null; // user membatalkan
+      _currentUser = await _auth.uploadProfilePhoto(path);
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Gagal mengunggah foto profil.';
     }
   }
 
-/// null = sukses atau dibatalkan, selain itu pesan error.
- Future<String?> pickProfilePhoto(ImageSource source) async {
-  final user = _currentUser;
-  if (user == null) return null;
-
-  try {
-    // 1. Memilih foto dari galeri atau kamera.
-    final path = await _photoService.pickAndSave(user.id, source);
-
-    if (path == null) return null;
-
-    // 2. Mengirim foto ke Laravel.
-    await _auth.uploadProfilePhoto(path);
-
-    // 3. Memperbarui foto yang ditampilkan di aplikasi.
-    _currentUser = user.copyWith(profilePhoto: path);
-
-    notifyListeners();
-  } on ApiException catch (e) {
-    return e.message;
-  } catch (_) {
-    return 'Gagal mengunggah foto profil';
-  }
-
-  return null;
-}
-
-  Future<void> removeProfilePhoto() async {
-    final user = _currentUser;
-    if (user == null) return;
-    await _photoService.remove(user.id);
-    // copyWith tidak bisa mengosongkan foto, jadi bangun ulang modelnya.
-    _currentUser = UserModel(id: user.id, username: user.username);
-    notifyListeners();
+  /// null = sukses, selain itu pesan error.
+  Future<String?> removeProfilePhoto() async {
+    if (_currentUser == null) return null;
+    try {
+      _currentUser = await _auth.removeProfilePhoto();
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Gagal menghapus foto profil.';
+    }
   }
 
     // Tab aktif (0: Beranda, 1: Riwayat, 2: Tanya AI, 3: Akun)
