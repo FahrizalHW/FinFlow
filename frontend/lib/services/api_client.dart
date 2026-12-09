@@ -62,6 +62,59 @@ class ApiClient {
 
   Future<dynamic> delete(String path) => _send('DELETE', path);
 
+    // Mengirim file foto ke Laravel menggunakan multipart/form-data.
+  Future<dynamic> uploadFile(
+    String path, {
+    required String fieldName,
+    required String filePath,
+  }) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}$path');
+
+    final request = http.MultipartRequest('POST', uri);
+
+    request.headers['Accept'] = 'application/json';
+
+    if (hasToken) {
+      request.headers['Authorization'] = 'Bearer $_token';
+    }
+
+    request.files.add(
+      await http.MultipartFile.fromPath(fieldName, filePath),
+    );
+
+    try {
+      final streamedResponse = await _client
+          .send(request)
+          .timeout(ApiConfig.timeout);
+
+      final response = await http.Response.fromStream(streamedResponse)
+          .timeout(ApiConfig.timeout);
+
+      final data = _decode(response.body);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return data;
+      }
+
+      if (response.statusCode == 401 && hasToken) {
+        onUnauthorized?.call();
+      }
+
+      throw ApiException(
+        _errorMessage(data, response.statusCode),
+        statusCode: response.statusCode,
+      );
+    } on TimeoutException {
+      throw const ApiException('Server tidak merespons. Coba lagi nanti.');
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      throw const ApiException(
+        'Gagal mengirim foto. Periksa koneksi dan alamat API.',
+      );
+    }
+  }
+
   Future<dynamic> _send(
     String method,
     String path, {
