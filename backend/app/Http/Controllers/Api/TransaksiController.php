@@ -11,6 +11,7 @@ use Illuminate\Validation\Rule;
 class TransaksiController extends Controller
 {
     
+
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -22,17 +23,21 @@ class TransaksiController extends Controller
                 'nullable',
                 'integer',
             ],
+            'kategori' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
             'dari' => [
                 'nullable',
                 'date_format:Y-m-d',
             ],
             'sampai' => [
                 'nullable',
-            'date_format:Y-m-d',
+                'date_format:Y-m-d',
             ],
         ]);
 
-    // Pastikan tanggal awal tidak melewati tanggal akhir.
         if (
             !empty($validated['dari']) &&
             !empty($validated['sampai']) &&
@@ -40,16 +45,14 @@ class TransaksiController extends Controller
         ) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tanggal dari tidak boleh melebihi tanggal sampai.',
+                'message' => 'Tanggal awal tidak boleh melebihi tanggal akhir.',
             ], 422);
         }
 
-    // Query hanya mengambil transaksi milik user login.
         $query = $request->user()
             ->transaksi()
             ->with('kategori');
 
-    // Filter jenis transaksi.
         if (!empty($validated['jenis'])) {
             $query->where(
                 'jenis_transaksi',
@@ -57,7 +60,6 @@ class TransaksiController extends Controller
             );
         }
 
-    // Filter kategori.
         if (!empty($validated['id_kategori'])) {
             $query->where(
                 'id_kategori',
@@ -65,7 +67,15 @@ class TransaksiController extends Controller
             );
         }
 
-    // Filter tanggal mulai.
+        if (!empty($validated['kategori'])) {
+            $query->whereHas('kategori', function ($q) use ($validated) {
+                $q->where(
+                    'nama_kategori',
+                    $validated['kategori']
+                );
+            });
+        }
+
         if (!empty($validated['dari'])) {
             $query->whereDate(
                 'tanggal_transaksi',
@@ -74,31 +84,48 @@ class TransaksiController extends Controller
             );
         }
 
-    // Filter tanggal akhir.
-    if (!empty($validated['sampai'])) {
-        $query->whereDate(
-            'tanggal_transaksi',
-            '<=',
-            $validated['sampai']
-        );
-    }
+        if (!empty($validated['sampai'])) {
+            $query->whereDate(
+                'tanggal_transaksi',
+                '<=',
+                $validated['sampai']
+            );
+        }
 
-    // Hitung jumlah transaksi setelah filter.
-        $totalTampil = (clone $query)->count();
-
-    // Ambil transaksi sesuai filter.
         $transaksi = $query
             ->orderByDesc('tanggal_transaksi')
             ->orderByDesc('id_transaksi')
             ->get();
 
+        // Tab Semua menghitung saldo bersih hasil filter.
+        // Tab jenis menghitung nominal sesuai jenis hasil filter.
+        $totalTampil = $validated['jenis'] ?? null;
+
+        if ($totalTampil === 'pemasukan') {
+            $nominalTampil = (float) $transaksi->sum('nominal');
+        } elseif ($totalTampil === 'pengeluaran') {
+            $nominalTampil = (float) $transaksi->sum('nominal');
+        } else {
+            $nominalPemasukan = (float) $transaksi
+                ->where('jenis_transaksi', 'pemasukan')
+                ->sum('nominal');
+
+            $nominalPengeluaran = (float) $transaksi
+                ->where('jenis_transaksi', 'pengeluaran')
+                ->sum('nominal');
+
+            $nominalTampil = $nominalPemasukan - $nominalPengeluaran;
+        }
+
         return response()->json([
             'success' => true,
-                'message' => 'Daftar transaksi berhasil diambil.',
-                'data' => $transaksi,
-                'total_tampil' => $totalTampil,
-            ]);
-        }
+            'message' => 'Daftar transaksi berhasil diambil.',
+            'data' => $transaksi,
+            'total_tampil' => $nominalTampil,
+            'jumlah_tampil' => $transaksi->count(),
+        ]);
+    }
+
 
 
     public function store(Request $request): JsonResponse

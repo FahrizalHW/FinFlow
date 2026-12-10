@@ -11,56 +11,99 @@ class StatistikController extends Controller
 {
     public function index(Request $request)
     {
-        // Validasi parameter dari frontend.
+        // ==========================================
+        // 1. VALIDASI PARAMETER FRONTEND
+        // ==========================================
+
         $validated = $request->validate([
             'bulan' => ['sometimes', 'required', 'date_format:Y-m'],
             'jenis' => ['nullable', 'in:pemasukan,pengeluaran'],
         ]);
 
-        // Jika bulan tidak dikirim, gunakan bulan sekarang.
+        // Gunakan bulan sekarang jika frontend tidak mengirim bulan.
         $bulan = $validated['bulan'] ?? now()->format('Y-m');
+
         $jenis = $validated['jenis'] ?? null;
 
-        // Ambil ID user berdasarkan token Sanctum.
-        $userId = $request->user()->id_user;
+        // Ambil ID user yang sedang login melalui Sanctum.
+        $user = $request->user();
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated.',
+            ], 401);
+        }
+
+        $userId = $user->id_user;
+
+        // ==========================================
+        // 2. RENTANG TANGGAL
+        // ==========================================
 
         $tanggalAwal = Carbon::createFromFormat('!Y-m', $bulan)
             ->startOfMonth();
 
-        $tanggalAkhir = $tanggalAwal->copy()->endOfMonth();
+        $tanggalAkhir = $tanggalAwal->copy()
+            ->endOfMonth();
 
-        // Query transaksi milik user pada bulan yang dipilih.
+        // ==========================================
+        // 3. QUERY DASAR TRANSAKSI
+        // ==========================================
+
+        // Semua kolom menggunakan prefix transaksi.
+        // Ini mencegah ambiguous column ketika JOIN.
+
         $query = DB::table('transaksi')
-            ->where('id_user', $userId)
-            ->whereBetween('tanggal_transaksi', [
+            ->where('transaksi.id_user', $userId)
+            ->whereBetween('transaksi.tanggal_transaksi', [
                 $tanggalAwal->toDateString(),
                 $tanggalAkhir->toDateString(),
             ]);
 
-        // Total pemasukan bulan tersebut.
+        // ==========================================
+        // 4. TOTAL PEMASUKAN
+        // ==========================================
+
         $totalPemasukan = (clone $query)
-            ->where('jenis_transaksi', 'pemasukan')
-            ->sum('nominal');
+            ->where('transaksi.jenis_transaksi', 'pemasukan')
+            ->sum('transaksi.nominal');
 
-        // Total pengeluaran bulan tersebut.
+        // ==========================================
+        // 5. TOTAL PENGELUARAN
+        // ==========================================
+
         $totalPengeluaran = (clone $query)
-            ->where('jenis_transaksi', 'pengeluaran')
-            ->sum('nominal');
+            ->where('transaksi.jenis_transaksi', 'pengeluaran')
+            ->sum('transaksi.nominal');
 
-        // Terapkan filter tab jika frontend memilih jenis transaksi.
+        // ==========================================
+        // 6. FILTER JENIS TRANSAKSI
+        // ==========================================
+
         $filteredQuery = clone $query;
 
         if ($jenis !== null) {
-            $filteredQuery->where('jenis_transaksi', $jenis);
+            $filteredQuery->where(
+                'transaksi.jenis_transaksi',
+                $jenis
+            );
         }
 
-        // Total nominal transaksi sesuai tab.
-        $total = (clone $filteredQuery)->sum('nominal');
+        // ==========================================
+        // 7. TOTAL DAN JUMLAH TRANSAKSI
+        // ==========================================
 
-        // Jumlah transaksi sesuai tab.
-        $jumlahTransaksi = (clone $filteredQuery)->count();
+        $total = (clone $filteredQuery)
+            ->sum('transaksi.nominal');
 
-        // Ambil rincian transaksi berdasarkan kategori.
+        $jumlahTransaksi = (clone $filteredQuery)
+            ->count('transaksi.id_transaksi');
+
+        // ==========================================
+        // 8. RINCIAN TRANSAKSI BERDASARKAN KATEGORI
+        // ==========================================
+
         $kategori = (clone $filteredQuery)
             ->join(
                 'kategori',
@@ -68,12 +111,14 @@ class StatistikController extends Controller
                 '=',
                 'kategori.id_kategori'
             )
-            ->select(
+            ->select([
                 'kategori.id_kategori',
                 'kategori.nama_kategori',
-                'transaksi.jenis_transaksi'
+                'transaksi.jenis_transaksi',
+            ])
+            ->selectRaw(
+                'SUM(transaksi.nominal) AS total'
             )
-            ->selectRaw('SUM(transaksi.nominal) as total')
             ->groupBy(
                 'kategori.id_kategori',
                 'kategori.nama_kategori',
@@ -82,8 +127,12 @@ class StatistikController extends Controller
             ->orderByDesc('total')
             ->get();
 
-        // Hitung persentase masing-masing kategori.
+        // ==========================================
+        // 9. HITUNG PERSENTASE KATEGORI
+        // ==========================================
+
         $kategori = $kategori->map(function ($item) use ($total) {
+
             $persen = $total > 0
                 ? ((float) $item->total / (float) $total) * 100
                 : 0;
@@ -97,33 +146,56 @@ class StatistikController extends Controller
             ];
         });
 
-        // Ambil bulan yang memiliki transaksi milik user.
-        // Format berbeda untuk MySQL dan SQLite.
+        // ==========================================
+        // 10. DAFTAR BULAN YANG MEMILIKI TRANSAKSI
+        // ==========================================
+
         $driver = DB::connection()->getDriverName();
 
-        $formatBulan = $driver === 'sqlite'
-            ? "strftime('%Y-%m', tanggal_transaksi)"
-            : "DATE_FORMAT(tanggal_transaksi, '%Y-%m')";
+        if ($driver === 'sqlite') {
+
+            $formatBulan = "strftime(
+                '%Y-%m',
+                transaksi.tanggal_transaksi
+            )";
+
+        } else {
+
+            $formatBulan = "DATE_FORMAT(
+                transaksi.tanggal_transaksi,
+                '%Y-%m'
+            )";
+        }
 
         $daftarBulan = DB::table('transaksi')
-            ->where('id_user', $userId)
-            ->selectRaw("$formatBulan as bulan")
+            ->where('transaksi.id_user', $userId)
+            ->selectRaw("$formatBulan AS bulan")
             ->distinct()
             ->orderByDesc('bulan')
             ->pluck('bulan')
             ->values();
 
+        // ==========================================
+        // 11. RESPONSE JSON UNTUK FRONTEND
+        // ==========================================
 
         return response()->json([
             'success' => true,
             'message' => 'Data statistik berhasil diambil.',
+
             'data' => [
                 'bulan' => $bulan,
-                'daftar_bulan' => $daftarBulan->values(),
+
+                'daftar_bulan' => $daftarBulan,
+
                 'total' => (float) $total,
+
                 'jumlah_transaksi' => (int) $jumlahTransaksi,
+
                 'total_pemasukan' => (float) $totalPemasukan,
+
                 'total_pengeluaran' => (float) $totalPengeluaran,
+
                 'kategori' => $kategori->values(),
             ],
         ]);
