@@ -66,27 +66,44 @@ class AiController extends Controller
                 $history
             );
 
+            // AI menandai pertanyaan di luar topik dengan penanda khusus.
+            if (str_contains($answer, FinFlowAiService::MARKER_DI_LUAR_TOPIK)) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Pertanyaan di luar topik.',
+                    'data' => [
+                        'jawaban' => 'Maaf, aku hanya bisa membantu seputar keuanganmu, '
+                            . 'seperti pemasukan, pengeluaran, dan saran mengelola uang. '
+                            . 'Coba tanyakan hal itu ya!',
+                        'di_luar_topik' => true,
+                    ],
+                ]);
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'Jawaban AI berhasil dibuat.',
                 'data' => [
                     'jawaban' => $answer,
+                    'di_luar_topik' => false,
                 ],
             ]);
 
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
 
-            // Simpan informasi error di log backend.
             Log::error('FinFlow AI Error', [
                 'user_id' => $user->id_user,
                 'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Maaf, layanan AI sedang mengalami gangguan. Silakan coba lagi.',
+                'message' => 'AI sedang tidak dapat menjawab. Silakan coba beberapa saat lagi.',
             ], 503);
         }
+
     }
 
     private function getFinancialData(int $userId): array
