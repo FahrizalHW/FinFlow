@@ -14,5 +14,5 @@ class ApiConfig {
   );
 
   static const Duration timeout = Duration(seconds: 15);
-  static const Duration aiTimeout = Duration(seconds: 30);
+  static const Duration aiTimeout = Duration(seconds: 45);
 }

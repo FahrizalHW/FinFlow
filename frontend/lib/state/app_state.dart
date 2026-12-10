@@ -145,10 +145,14 @@ class AppState extends ChangeNotifier {
 
   Future<String?> updateProfile({String? username, String? password}) async {
     if (_currentUser == null) return null;
-    final newName =
-        (username != null && username.trim().isNotEmpty) ? username.trim() : _currentUser!.username;
+    final newName = (username != null && username.trim().isNotEmpty)
+        ? username.trim()
+        : _currentUser!.username;
     try {
-      final user = await _auth.updateProfile(username: newName, password: password);
+      final user = await _auth.updateProfile(
+        username: newName,
+        password: password,
+      );
       _currentUser = user;
       notifyListeners();
     } on ApiException catch (e) {
@@ -157,7 +161,7 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-    // ---------------- Foto profil (disimpan di server) ----------------
+  // ---------------- Foto profil (disimpan di server) ----------------
   /// null = sukses atau dibatalkan, selain itu pesan error.
   Future<String?> pickProfilePhoto(ImageSource source) async {
     if (_currentUser == null) return null;
@@ -188,7 +192,7 @@ class AppState extends ChangeNotifier {
     }
   }
 
-    // Tab aktif (0: Beranda, 1: Riwayat, 2: Tanya AI, 3: Akun)
+  // Tab aktif (0: Beranda, 1: Riwayat, 2: Tanya AI, 3: Akun)
   int _activeNavIndex = 0;
   int get activeNavIndex => _activeNavIndex;
 
@@ -427,8 +431,11 @@ class AppState extends ChangeNotifier {
 
     String answer;
     var isError = false;
+    var isOffTopic = false;
     try {
-      answer = await _aiService.ask(text);
+      final result = await _aiService.ask(text);
+      answer = result.text;
+      isOffTopic = result.offTopic;
     } on ApiException catch (e) {
       answer = e.message;
       isError = true;
@@ -439,12 +446,17 @@ class AppState extends ChangeNotifier {
 
     _aiMessages = [
       ..._aiMessages,
-      AiMessage(text: answer, fromUser: false, isError: isError),
+      AiMessage(
+        text: answer,
+        fromUser: false,
+        isError: isError,
+        isOffTopic: isOffTopic,
+      ),
     ];
     _aiSending = false;
     notifyListeners();
   }
-  
+
   // ---------------- Transaksi ----------------
   /// null = sukses, selain itu isinya pesan error dari server.
   Future<String?> addTransaction({

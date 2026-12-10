@@ -28,7 +28,8 @@ void main() {
 
     final answer = await service.ask('Berapa pengeluaranku?');
 
-    expect(answer, 'Pengeluaranmu **Rp 150.000**');
+    expect(answer.text, 'Pengeluaranmu **Rp 150.000**');
+    expect(answer.offTopic, false);
     expect(method, 'POST');
     expect(path, endsWith('/ai/tanya'));
     expect(body, {'pertanyaan': 'Berapa pengeluaranku?'});
@@ -56,5 +57,19 @@ void main() {
       throwsA(isA<ApiException>().having(
           (e) => e.message, 'message', contains('Tidak dapat terhubung'))),
     );
+  });
+
+    test('jawaban di luar topik ditandai offTopic', () async {
+    final service = _service(MockClient((_) async => jsonResponse({
+          'data': {
+            'jawaban': 'Maaf, aku hanya bisa membantu seputar keuanganmu.',
+            'di_luar_topik': true,
+          },
+        }, 200)));
+
+    final answer = await service.ask('siapa juara piala dunia 2026');
+
+    expect(answer.offTopic, true);
+    expect(answer.text, startsWith('Maaf'));
   });
 }

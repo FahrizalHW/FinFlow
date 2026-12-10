@@ -217,6 +217,17 @@ class _MessageBubble extends StatelessWidget {
       );
     }
 
+    final teks = Text.rich(
+      TextSpan(
+        style: TextStyle(
+          fontSize: 13,
+          height: 1.4,
+          color: message.isError ? AppColors.error : AppColors.textPrimary,
+        ),
+        children: _spans(),
+      ),
+    );
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -226,18 +237,24 @@ class _MessageBubble extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),
             child: _AiBubble(
-              child: Text.rich(
-                TextSpan(
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    color: message.isError
-                        ? AppColors.error
-                        : AppColors.textPrimary,
-                  ),
-                  children: _spans(),
-                ),
-              ),
+              child: message.isOffTopic
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 1),
+                          child: Icon(
+                            Icons.info_outline_rounded,
+                            size: 16,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(child: teks),
+                      ],
+                    )
+                  : teks,
             ),
           ),
         ),
