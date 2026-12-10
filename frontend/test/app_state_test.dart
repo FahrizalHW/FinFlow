@@ -79,6 +79,21 @@ void main() {
       expect(state.aiMessages, isEmpty);
       expect(calls, 0);
     });
+
+        test('di luar topik: ditandai isOffTopic, bukan isError', () async {
+      final state = _state(MockClient((_) async => jsonResponse({
+            'data': {
+              'jawaban': 'Maaf, aku hanya bisa membantu seputar keuanganmu.',
+              'di_luar_topik': true,
+            },
+          }, 200)));
+
+      await state.sendAiMessage('siapa juara piala dunia 2026');
+
+      expect(state.aiMessages.last.isOffTopic, true);
+      expect(state.aiMessages.last.isError, false);
+      expect(state.isAiSending, false);
+    });
   });
 
   group('Chart', () {
