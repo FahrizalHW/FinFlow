@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 class HelpScreen extends StatelessWidget {
   const HelpScreen({super.key});
 
-  static const String _supportEmail = 'support@finflow.com';
+  static const String _supportEmail = 'finflowsupport2026@gmail.com';
   static const String _supportWaDisplay = '+62 895629478561';
   // Format wa.me: kode negara + nomor, tanpa +, spasi, atau strip.
   static const String _supportWaNumber = '62895629478561';

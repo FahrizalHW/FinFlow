@@ -68,6 +68,8 @@ class AboutScreen extends StatelessWidget {
                     '• Riwayat Transaksi Lengkap dengan Filter Tanggal & Kategori\n'
                     '• Pencatatan, Pengubahan (Edit), & Penghapusan Transaksi\n'
                     '• Manajemen Kategori Transaksi Mandiri (Tambah & Hapus)\n'
+                    '• Tanya Ai Untuk Analisis Keuangan\n'
+                    '• Grafik Semua, Pemasukan Dan Pengeluaran\n'
                     '• Pengelolaan Akun & Profil Pengguna',
               ),
               const SizedBox(height: 18),
